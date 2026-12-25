@@ -1,68 +1,68 @@
 {
-  "spread1": {
-    "importance": 0.15473480862696828
-  },
   "PPE": {
-    "importance": 0.11574304626003619
+    "importance": 0.170875
   },
-  "MDVP:Shimmer": {
-    "importance": 0.08611079161972102
-  },
-  "MDVP:Shimmer(dB)": {
-    "importance": 0.06956283429325844
+  "spread1": {
+    "importance": 0.13024
   },
   "MDVP:Fo(Hz)": {
-    "importance": 0.06808263554859213
+    "importance": 0.102542
   },
   "spread2": {
-    "importance": 0.0502288517343992
-  },
-  "MDVP:Fhi(Hz)": {
-    "importance": 0.04772996905121576
-  },
-  "MDVP:Flo(Hz)": {
-    "importance": 0.047050348713421855
-  },
-  "MDVP:APQ": {
-    "importance": 0.04545564352582111
+    "importance": 0.056682
   },
   "Shimmer:APQ5": {
-    "importance": 0.0452769818708177
+    "importance": 0.047848
   },
-  "MDVP:RAP": {
-    "importance": 0.03593803761914386
+  "MDVP:Fhi(Hz)": {
+    "importance": 0.045923
+  },
+  "MDVP:APQ": {
+    "importance": 0.042968
   },
   "D2": {
-    "importance": 0.03551569844738066
-  },
-  "Shimmer:DDA": {
-    "importance": 0.03175408682573638
+    "importance": 0.039584
   },
   "RPDE": {
-    "importance": 0.026267446101058477
+    "importance": 0.034502
   },
-  "DFA": {
-    "importance": 0.025577607215698756
+  "MDVP:Flo(Hz)": {
+    "importance": 0.033979
   },
-  "Jitter:DDP": {
-    "importance": 0.024393017490714684
+  "MDVP:Shimmer": {
+    "importance": 0.03227
+  },
+  "MDVP:Shimmer(dB)": {
+    "importance": 0.030713
   },
   "Shimmer:APQ3": {
-    "importance": 0.02272558792207057
+    "importance": 0.028574
   },
-  "HNR": {
-    "importance": 0.020590467646873393
+  "Jitter:DDP": {
+    "importance": 0.027547
+  },
+  "Shimmer:DDA": {
+    "importance": 0.027331
+  },
+  "DFA": {
+    "importance": 0.026069
+  },
+  "MDVP:RAP": {
+    "importance": 0.025975
   },
   "MDVP:Jitter(Abs)": {
-    "importance": 0.01796065728460737
-  },
-  "MDVP:Jitter(%)": {
-    "importance": 0.011914998459384336
-  },
-  "MDVP:PPQ": {
-    "importance": 0.009151371692242508
+    "importance": 0.024793
   },
   "NHR": {
-    "importance": 0.00823510937328499
+    "importance": 0.018997
+  },
+  "HNR": {
+    "importance": 0.018106
+  },
+  "MDVP:PPQ": {
+    "importance": 0.017682
+  },
+  "MDVP:Jitter(%)": {
+    "importance": 0.016799
   }
 }

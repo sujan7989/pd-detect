@@ -232,10 +232,41 @@
   50%     { opacity: 0.7; transform: scale(1.06); }
 }
 
-.animate-fade-up    { animation: fadeUp    0.6s cubic-bezier(0.16,1,0.3,1) both; }
-.animate-fade-in    { animation: fadeIn    0.4s ease both; }
-.animate-scale-in   { animation: scaleIn  0.5s cubic-bezier(0.16,1,0.3,1) both; }
-.animate-slide-right{ animation: slideRight 0.5s cubic-bezier(0.16,1,0.3,1) both; }
+.animate-fade-up    { animation: fadeUp    0.55s cubic-bezier(0.16,1,0.3,1) both; }
+.animate-fade-in    { animation: fadeIn    0.35s ease both; }
+.animate-scale-in   { animation: scaleIn  0.45s cubic-bezier(0.16,1,0.3,1) both; }
+.animate-slide-right{ animation: slideRight 0.45s cubic-bezier(0.16,1,0.3,1) both; }
 .animate-float-slow { animation: floatSlow 8s ease-in-out infinite; }
 .animate-float-med  { animation: floatMed  6s ease-in-out infinite; }
 .animate-pulse-glow { animation: pulseGlow 3s ease-in-out infinite; }
+
+/* Smooth GPU-composited route transition & card hover lift */
+.page-transition {
+  animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+.card-lift {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+  will-change: transform;
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  border-color: rgba(34, 211, 238, 0.32);
+  box-shadow: 0 12px 32px rgba(6, 182, 212, 0.14);
+}
+
+/* Keyboard accessibility focus ring */
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+/* Respect reduced motion preferences (zero motion sickness / lag) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

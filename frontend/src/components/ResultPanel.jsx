@@ -7,7 +7,8 @@ import {
 import toast from "react-hot-toast";
 import ConfidenceRing from "./ConfidenceRing.jsx";
 import AcousticCharts from "./AcousticCharts.jsx";
-import { downloadReport } from "../api/client.js";
+import ReferralQrCard from "./ReferralQrCard.jsx";
+import { downloadReport, downloadFhirBundle } from "../api/client.js";
 
 const NORMAL_RANGES = {
   jitter_local:            [0.001, 0.25],  // browser WebM jitter range
@@ -56,14 +57,25 @@ function MetricTile({ label, value, unit, rangeKey, delay = 0 }) {
 
 export default function ResultPanel({ result }) {
   const [downloading, setDownloading] = useState(false);
-  const isPD = result.prediction?.includes("Parkinson");
+  const [downloadingFhir, setDownloadingFhir] = useState(false);
+  const isAbstained = Boolean(result.abstained) || result.prediction?.toLowerCase().includes("inconclusive");
+  const isPD = !isAbstained && result.prediction?.includes("Parkinson");
   const f    = result.features || {};
+  const shapDrivers = Array.isArray(result.shap_explanation) ? result.shap_explanation : [];
+  const maxAbsShap = Math.max(...shapDrivers.map((d) => Math.abs(d.shap_value || 0)), 0.001);
 
   const handleDownload = async () => {
     setDownloading(true);
     try { await downloadReport(result); toast.success("PDF downloaded."); }
     catch { toast.error("PDF failed. Is the backend running?"); }
     finally { setDownloading(false); }
+  };
+
+  const handleDownloadFhir = async () => {
+    setDownloadingFhir(true);
+    try { await downloadFhirBundle(result); toast.success("HL7 FHIR R4 Bundle exported."); }
+    catch { toast.error("FHIR export failed. Is the backend running?"); }
+    finally { setDownloadingFhir(false); }
   };
 
   const keyMetrics = [
@@ -87,11 +99,19 @@ export default function ResultPanel({ result }) {
       <div
         className="rounded-3xl overflow-hidden animate-scale-in"
         style={{
-          background: isPD
+          background: isAbstained
+            ? "linear-gradient(135deg, rgba(245,158,11,0.10) 0%, rgba(15,23,42,0.92) 50%)"
+            : isPD
             ? "linear-gradient(135deg, rgba(244,63,94,0.08) 0%, rgba(15,23,42,0.9) 50%)"
             : "linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(15,23,42,0.9) 50%)",
-          border: isPD ? "1px solid rgba(244,63,94,0.25)" : "1px solid rgba(16,185,129,0.25)",
-          boxShadow: isPD
+          border: isAbstained
+            ? "1px solid rgba(245,158,11,0.35)"
+            : isPD
+            ? "1px solid rgba(244,63,94,0.25)"
+            : "1px solid rgba(16,185,129,0.25)",
+          boxShadow: isAbstained
+            ? "0 0 60px rgba(245,158,11,0.12), 0 8px 32px rgba(0,0,0,0.5)"
+            : isPD
             ? "0 0 60px rgba(244,63,94,0.12), 0 8px 32px rgba(0,0,0,0.5)"
             : "0 0 60px rgba(16,185,129,0.12), 0 8px 32px rgba(0,0,0,0.5)",
         }}
@@ -104,34 +124,44 @@ export default function ResultPanel({ result }) {
               <div
                 className="w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0"
                 style={{
-                  background: isPD ? "rgba(244,63,94,0.15)" : "rgba(16,185,129,0.15)",
-                  border: isPD ? "1px solid rgba(244,63,94,0.35)" : "1px solid rgba(16,185,129,0.35)",
-                  boxShadow: isPD ? "0 0 20px rgba(244,63,94,0.2)" : "0 0 20px rgba(16,185,129,0.2)",
+                  background: isAbstained ? "rgba(245,158,11,0.15)" : isPD ? "rgba(244,63,94,0.15)" : "rgba(16,185,129,0.15)",
+                  border: isAbstained ? "1px solid rgba(245,158,11,0.4)" : isPD ? "1px solid rgba(244,63,94,0.35)" : "1px solid rgba(16,185,129,0.35)",
+                  boxShadow: isAbstained ? "0 0 20px rgba(245,158,11,0.2)" : isPD ? "0 0 20px rgba(244,63,94,0.2)" : "0 0 20px rgba(16,185,129,0.2)",
                 }}
               >
-                {isPD
+                {isAbstained
+                  ? <AlertTriangle className="w-8 h-8 text-amber-400" />
+                  : isPD
                   ? <ShieldAlert className="w-8 h-8 text-rose-400" />
                   : <ShieldCheck className="w-8 h-8 text-emerald-400" />
                 }
               </div>
 
               <div>
-                <p className="label mb-2">Screening Result</p>
+                <p className="label mb-2">Screening Result {result.model_version ? `· v${result.model_version}` : ""}</p>
                 <h2
                   className={`text-2xl sm:text-3xl font-black font-display leading-none mb-3 ${
-                    isPD ? "text-gradient-rose" : "text-gradient-emerald"
+                    isAbstained ? "text-amber-400" : isPD ? "text-gradient-rose" : "text-gradient-emerald"
                   }`}
                 >
                   {result.prediction}
                 </h2>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={isPD ? "badge badge-pd" : "badge badge-healthy"}>
-                    {result.risk_level} Risk
+                  <span className={isAbstained ? "badge badge-warning" : isPD ? "badge badge-pd" : "badge badge-healthy"}>
+                    {isAbstained ? "Safety Abstention" : `${result.risk_level} Risk`}
                   </span>
                   <span className="badge badge-info">
                     <Cpu className="w-3 h-3" />
-                    {result.model_used?.includes("Ensemble") ? "Ensemble Model" : result.model_used || "ensemble"}
+                    {result.model_used?.includes("Ensemble") ? "Calibrated Ensemble v4.0" : result.model_used || "ensemble"}
+                  </span>
+                  {result.inference_ms > 0 && (
+                    <span className="badge badge-info">
+                      ⚡ {result.inference_ms} ms
+                    </span>
+                  )}
+                  <span className="badge badge-info">
+                    🔒 Zero Audio Stored
                   </span>
                   {/* Recording quality badge */}
                   {result.quality_score !== undefined && (
@@ -200,6 +230,54 @@ export default function ResultPanel({ result }) {
           </div>
         </div>
 
+        {/* Smart Referral Triage Packet */}
+        <div className="px-6 sm:px-8 pb-6">
+          <p className="label flex items-center gap-2 mb-3">
+            <ShieldAlert className="w-3.5 h-3.5 text-cyan-400" />Smart Referral Triage Packet
+          </p>
+          <div
+            className="rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            style={{
+              background: isAbstained
+                ? "rgba(245,158,11,0.08)"
+                : isPD
+                ? "rgba(244,63,94,0.08)"
+                : "rgba(16,185,129,0.08)",
+              border: isAbstained
+                ? "1px solid rgba(245,158,11,0.3)"
+                : isPD
+                ? "1px solid rgba(244,63,94,0.3)"
+                : "1px solid rgba(16,185,129,0.3)",
+            }}
+          >
+            <div>
+              <p className={`text-sm font-bold ${isAbstained ? "text-amber-400" : isPD ? "text-rose-400" : "text-emerald-400"}`}>
+                Tier: {isAbstained ? "Repeat Capture Required" : isPD ? "Neurologist Referral Recommended" : "Routine Monitoring"}
+              </p>
+              <p className="text-xs text-white/60 mt-1">
+                {isAbstained
+                  ? "Move to a quiet room, hold mic 10–15 cm away, and sustain a steady 'aaah' for 4–5 seconds."
+                  : isPD
+                  ? "Bring the PDF + HL7 FHIR R4 JSON summary to a neurologist for standardized MDS-UPDRS evaluation."
+                  : "No urgent vocal flag detected. Continue routine checkups and re-screen periodically to track voice trends."}
+              </p>
+            </div>
+            <span className="badge badge-info flex-shrink-0">
+              MDS-UPDRS Pre-Visit Ready
+            </span>
+          </div>
+          <ReferralQrCard
+            result={result}
+            triageTier={
+              isAbstained
+                ? "Repeat Capture Required"
+                : isPD
+                ? "Neurologist Referral Recommended"
+                : "Routine Monitoring"
+            }
+          />
+        </div>
+
         {/* Recommendations */}
         <div className="px-6 sm:px-8 pb-6">
           <p className="label flex items-center gap-2 mb-4">
@@ -219,6 +297,37 @@ export default function ResultPanel({ result }) {
           </div>
         </div>
 
+        {/* SHAP Explainability Drivers */}
+        {shapDrivers.length > 0 && (
+          <div className="px-6 sm:px-8 pb-6">
+            <p className="label flex items-center gap-2 mb-4">
+              <BarChart2 className="w-3.5 h-3.5 text-violet-400" />Explainable AI (SHAP) — Top Biomarker Drivers
+            </p>
+            <div className="space-y-2.5 glass-dark rounded-2xl p-4">
+              {shapDrivers.map((d) => {
+                const pct = Math.min(100, Math.round((Math.abs(d.shap_value) / maxAbsShap) * 100));
+                const isRiskUp = d.direction === "increases_risk";
+                return (
+                  <div key={d.feature} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-white/80 font-medium">{d.label}</span>
+                      <span className={isRiskUp ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
+                        {isRiskUp ? "+" : ""}{d.shap_value.toFixed(4)} ({isRiskUp ? "↑ risk" : "↓ risk"})
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${isRiskUp ? "bg-rose-500/80" : "bg-emerald-500/80"}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Disclaimer + Download */}
         <div className="px-6 sm:px-8 pb-6 sm:pb-8 space-y-3">
           <div className="flex items-start gap-3 rounded-2xl bg-amber-500/8 border border-amber-500/20 p-4">
@@ -229,16 +338,28 @@ export default function ResultPanel({ result }) {
             </p>
           </div>
 
-          <button
-            onClick={handleDownload}
-            disabled={downloading}
-            className="w-full btn-secondary-glass flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold"
-          >
-            {downloading
-              ? <><Loader2 className="w-4 h-4 animate-spin" />Generating PDF…</>
-              : <><FileDown className="w-4 h-4" />Download PDF Report</>
-            }
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              onClick={handleDownload}
+              disabled={downloading}
+              className="w-full btn-secondary-glass flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold"
+            >
+              {downloading
+                ? <><Loader2 className="w-4 h-4 animate-spin" />Generating PDF…</>
+                : <><FileDown className="w-4 h-4" />Download PDF Report</>
+              }
+            </button>
+            <button
+              onClick={handleDownloadFhir}
+              disabled={downloadingFhir}
+              className="w-full btn-secondary-glass flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold"
+            >
+              {downloadingFhir
+                ? <><Loader2 className="w-4 h-4 animate-spin" />Exporting FHIR…</>
+                : <><FileDown className="w-4 h-4" />Export HL7 FHIR R4 JSON</>
+              }
+            </button>
+          </div>
         </div>
       </div>
 

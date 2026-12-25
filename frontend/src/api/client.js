@@ -57,6 +57,24 @@ export const deleteLocalEntry = (id) => {
 // ── API calls ─────────────────────────────────────────────────────────────
 export const checkHealth = () => api.get("/health").then((r) => r.data);
 export const getStats    = () => api.get("/stats").then((r) => r.data);
+export const getModelCard = () => api.get("/model-card").then((r) => r.data);
+export const askClinicalAssistant = (question) =>
+  api.post("/clinical-assistant", { question }).then((r) => r.data);
+
+export const downloadFhirBundle = async (result) => {
+  const response = await api.post("/export/fhir", result);
+  const blob = new Blob([JSON.stringify(response.data, null, 2)], {
+    type: "application/fhir+json",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pd_fhir_bundle_${result.id || Date.now()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
 
 export const seedDemoData = () =>
   api.post("/seed-demo").then((r) => {

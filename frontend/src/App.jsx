@@ -1,21 +1,34 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense, lazy } from "react";
 import { Routes, Route, NavLink, useLocation } from "react-router-dom";
 import {
-  Brain, Activity, History, BookOpen, BarChart2,
-  Menu, X, AlertTriangle, WifiOff, Loader2, Sun, Moon,
+  Brain, Activity, History, BookOpen, BarChart2, ShieldCheck,
+  Menu, X, AlertTriangle, WifiOff, Loader2, Sun, Moon, Globe,
 } from "lucide-react";
 import AnalyzePage   from "./pages/AnalyzePage.jsx";
-import HistoryPage   from "./pages/HistoryPage.jsx";
-import DashboardPage from "./pages/DashboardPage.jsx";
-import AboutPage     from "./pages/AboutPage.jsx";
 import ParticleField from "./components/ParticleField.jsx";
+import ClinicalAssistantDrawer from "./components/ClinicalAssistantDrawer.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import { TRANSLATIONS } from "./i18n/translations.js";
 import { checkHealth } from "./api/client.js";
 
-const NAV = [
-  { to: "/",          label: "Analyze",   icon: Activity,  end: true },
-  { to: "/dashboard", label: "Dashboard", icon: BarChart2           },
-  { to: "/history",   label: "History",   icon: History            },
-  { to: "/about",     label: "About",     icon: BookOpen           },
+const HistoryPage   = lazy(() => import("./pages/HistoryPage.jsx"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const ModelCardPage = lazy(() => import("./pages/ModelCardPage.jsx"));
+const AboutPage     = lazy(() => import("./pages/AboutPage.jsx"));
+
+const PageLoader = () => (
+  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 320, gap: 10, color: "rgba(255,255,255,0.55)", fontSize: 13 }}>
+    <Loader2 size={18} className="animate-spin" color="#22d3ee" />
+    Loading view…
+  </div>
+);
+
+const getNav = (t) => [
+  { to: "/",           label: t.nav.analyze,   icon: Activity,    end: true },
+  { to: "/dashboard",  label: t.nav.dashboard, icon: BarChart2              },
+  { to: "/history",    label: t.nav.history,   icon: History                },
+  { to: "/model-card", label: t.nav.modelCard, icon: ShieldCheck            },
+  { to: "/about",      label: t.nav.about,     icon: BookOpen               },
 ];
 
 export default function App() {
@@ -23,7 +36,10 @@ export default function App() {
   const [mobileOpen,  setMobileOpen]  = useState(false);
   const [scrolled,    setScrolled]    = useState(false);
   const [darkMode,    setDarkMode]    = useState(true);
+  const [lang,        setLang]        = useState("en");
   const location = useLocation();
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  const NAV = getNav(t);
 
   useEffect(() => { setMobileOpen(false); }, [location]);
 
@@ -62,13 +78,13 @@ export default function App() {
       {/* Particle background */}
       <ParticleField />
 
-      {/* Ambient orbs */}
-      <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
-        <div className="animate-float-slow" style={{ position: "absolute", width: 600, height: 600, borderRadius: "50%", opacity: 0.07, filter: "blur(120px)", background: "radial-gradient(circle, #8b5cf6, transparent)", top: "-10%", left: "-10%" }} />
-        <div className="animate-float-med"  style={{ position: "absolute", width: 500, height: 500, borderRadius: "50%", opacity: 0.06, filter: "blur(100px)", background: "radial-gradient(circle, #06b6d4, transparent)", top: "30%", right: "-10%", animationDelay: "2s" }} />
-        <div className="animate-float-slow" style={{ position: "absolute", width: 400, height: 400, borderRadius: "50%", opacity: 0.05, filter: "blur(80px)",  background: "radial-gradient(circle, #f43f5e, transparent)", bottom: "10%", left: "30%", animationDelay: "4s" }} />
-        {/* Grid */}
-        <div style={{ position: "absolute", inset: 0, opacity: 0.025, backgroundImage: "linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)", backgroundSize: "60px 60px" }} />
+      {/* Ambient glow layers (zero-blur radial gradients = 60 FPS, zero GPU lag) */}
+      <div aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
+        <div style={{ position: "absolute", width: 900, height: 900, background: "radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 65%)", top: "-25%", left: "-18%" }} />
+        <div style={{ position: "absolute", width: 820, height: 820, background: "radial-gradient(circle, rgba(6,182,212,0.10) 0%, transparent 65%)", top: "18%", right: "-20%" }} />
+        <div style={{ position: "absolute", width: 680, height: 680, background: "radial-gradient(circle, rgba(16,185,129,0.07) 0%, transparent 65%)", bottom: "-15%", left: "28%" }} />
+        {/* Subtle grid */}
+        <div style={{ position: "absolute", inset: 0, opacity: 0.025, backgroundImage: "linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)", backgroundSize: "64px 64px" }} />
       </div>
 
       {/* ── Navbar ── */}
@@ -94,8 +110,8 @@ export default function App() {
               </div>
             </div>
             <div className="hidden sm:block">
-              <p style={{ fontSize: 15, fontWeight: 800, background: "linear-gradient(135deg, #a78bfa, #22d3ee)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", lineHeight: 1 }}>PD Detect</p>
-              <p style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2, fontWeight: 500, letterSpacing: "0.05em" }}>Voice Analysis AI</p>
+              <p style={{ fontSize: 15, fontWeight: 800, background: "linear-gradient(135deg, #a78bfa, #22d3ee)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", lineHeight: 1 }}>{t.brand}</p>
+              <p style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2, fontWeight: 500, letterSpacing: "0.05em" }}>{t.tagline}</p>
             </div>
           </NavLink>
 
@@ -144,7 +160,40 @@ export default function App() {
           </nav>
 
           {/* Right side */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {/* Multilingual EN / TE / HI toggle */}
+            <div
+              title="Switch language (English / Telugu / Hindi)"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 2,
+                padding: 3,
+                borderRadius: 10,
+                background: "rgba(255,255,255,0.06)",
+                border: "1px solid rgba(255,255,255,0.12)",
+              }}
+            >
+              <Globe size={13} color="rgba(255,255,255,0.5)" style={{ margin: "0 4px" }} />
+              {["en", "te", "hi"].map((code) => (
+                <button
+                  key={code}
+                  onClick={() => setLang(code)}
+                  style={{
+                    border: "none",
+                    borderRadius: 7,
+                    padding: "3px 7px",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    background: lang === code ? "rgba(34,211,238,0.25)" : "transparent",
+                    color: lang === code ? "#67e8f9" : "rgba(255,255,255,0.5)",
+                  }}
+                >
+                  {TRANSLATIONS[code].label}
+                </button>
+              ))}
+            </div>
             {/* Dark/Light toggle */}
             <button
               onClick={() => setDarkMode(!darkMode)}
@@ -219,21 +268,30 @@ export default function App() {
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", alignItems: "center", gap: 8 }}>
           <AlertTriangle size={13} color="rgba(251,191,36,0.8)" style={{ flexShrink: 0 }} />
           <span style={{ fontSize: 12, color: "rgba(251,191,36,0.7)" }}>
-            <strong style={{ color: "rgba(251,191,36,0.9)", fontWeight: 700 }}>Research Only.</strong>{" "}
-            Not a medical diagnosis. Always consult a qualified neurologist for health concerns.
+            <strong style={{ color: "rgba(251,191,36,0.9)", fontWeight: 700 }}>{t.disclaimerTitle}</strong>{" "}
+            {t.disclaimerBody}
           </span>
         </div>
       </div>
 
       {/* ── Main content ── */}
       <main style={{ flex: 1, position: "relative", zIndex: 10 }}>
-        <Routes>
-          <Route path="/"          element={<AnalyzePage   apiStatus={apiStatus} />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/history"   element={<HistoryPage   />} />
-          <Route path="/about"     element={<AboutPage     />} />
-        </Routes>
+        <ErrorBoundary>
+          <Suspense fallback={<PageLoader />}>
+            <div key={location.pathname} className="page-transition">
+              <Routes location={location}>
+                <Route path="/"           element={<AnalyzePage   apiStatus={apiStatus} />} />
+                <Route path="/dashboard"  element={<DashboardPage />} />
+                <Route path="/history"    element={<HistoryPage   />} />
+                <Route path="/model-card" element={<ModelCardPage />} />
+                <Route path="/about"      element={<AboutPage     />} />
+              </Routes>
+            </div>
+          </Suspense>
+        </ErrorBoundary>
       </main>
+
+      <ClinicalAssistantDrawer buttonLabel={t.assistantBtn} />
 
       {/* ── Footer ── */}
       <footer style={{ position: "relative", zIndex: 10, borderTop: "1px solid rgba(255,255,255,0.07)", background: "rgba(3,7,18,0.7)", backdropFilter: "blur(20px)", padding: "28px 24px" }}>

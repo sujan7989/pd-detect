@@ -1,0 +1,16 @@
+{
+  "name": "NeuroVoice AI — Voice Biomarker Screening",
+  "short_name": "NeuroVoice AI",
+  "description": "Privacy-first, explainable early Parkinson's screening from 5 seconds of voice.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b18",
+  "theme_color": "#0891b2",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

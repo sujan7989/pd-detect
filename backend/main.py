@@ -6,6 +6,7 @@ Endpoints: /health, /analyze, /history, /history/{id}, /stats, /report
 import os
 import io
 import json
+import time
 import uuid
 import random
 import logging
@@ -20,15 +21,26 @@ from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
 
 from feature_extractor import extract_features
+from fhir_export import build_fhir_bundle
+from clinical_assistant import answer_clinical_question
+from praat_fusion import get_fusion_capabilities
+from telemetry import log_screening, record_clinician_feedback, get_monitoring_summary
+from external_validation import get_external_validation_report
+
+try:
+    import shap
+    HAS_SHAP = True
+except ImportError:
+    HAS_SHAP = False
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
 logger = logging.getLogger(__name__)
 
 # ─────────────────────────────────────────────────────────────────────────────
 app = FastAPI(
-    title="PD Detect API",
-    description="Parkinson's Disease Detection via Voice Analysis",
-    version="1.0.0",
+    title="PD Detect Pro API",
+    description="Clinical-Grade Parkinson's Disease Voice Biomarker Screening Platform (v4.0 — Anti-Leakage, Calibrated, SHAP, HL7 FHIR R4)",
+    version="4.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -57,11 +69,38 @@ MODELS_DIR = os.path.join(os.path.dirname(__file__), "models")
 models_loaded = False
 scaler        = None
 ensemble      = None
+rf_explainer  = None
+model_card: dict = {}
 feature_importance_global: dict = {}
+
+CLINICAL_FEATURE_LABELS = {
+    "MDVP:Fo(Hz)": "Mean Vocal Pitch (Fo)",
+    "MDVP:Fhi(Hz)": "Peak Pitch (Fhi)",
+    "MDVP:Flo(Hz)": "Minimum Pitch (Flo)",
+    "MDVP:Jitter(%)": "Pitch Perturbation (Jitter %)",
+    "MDVP:Jitter(Abs)": "Absolute Jitter",
+    "MDVP:RAP": "Relative Avg Perturbation (RAP)",
+    "MDVP:PPQ": "5-pt Pitch Perturbation (PPQ)",
+    "Jitter:DDP": "Jitter DDP",
+    "MDVP:Shimmer": "Amplitude Perturbation (Shimmer)",
+    "MDVP:Shimmer(dB)": "Shimmer (dB)",
+    "Shimmer:APQ3": "Shimmer APQ3",
+    "Shimmer:APQ5": "Shimmer APQ5",
+    "MDVP:APQ": "Amplitude Perturbation (APQ)",
+    "Shimmer:DDA": "Shimmer DDA",
+    "NHR": "Noise-to-Harmonics Ratio (NHR)",
+    "HNR": "Harmonic-to-Noise Ratio (HNR)",
+    "RPDE": "Nonlinear Irregularity (RPDE)",
+    "DFA": "Fractal Scaling Exponent (DFA)",
+    "spread1": "Frequency Spread 1",
+    "spread2": "Frequency Spread 2",
+    "D2": "Correlation Dimension (D2)",
+    "PPE": "Pitch Period Entropy (PPE)",
+}
 
 
 def try_load_models():
-    global models_loaded, scaler, ensemble, feature_importance_global
+    global models_loaded, scaler, ensemble, rf_explainer, model_card, feature_importance_global
     try:
         scaler   = joblib.load(os.path.join(MODELS_DIR, "scaler.pkl"))
         ensemble = joblib.load(os.path.join(MODELS_DIR, "ensemble.pkl"))
@@ -69,11 +108,142 @@ def try_load_models():
         if os.path.exists(fi_path):
             with open(fi_path) as fh:
                 feature_importance_global = json.load(fh)
+        card_path = os.path.join(MODELS_DIR, "model_card.json")
+        if os.path.exists(card_path):
+            with open(card_path) as fh:
+                model_card = json.load(fh)
+        rf_path = os.path.join(MODELS_DIR, "random_forest.pkl")
+        if HAS_SHAP and os.path.exists(rf_path):
+            try:
+                rf_model = joblib.load(rf_path)
+                rf_explainer = shap.TreeExplainer(rf_model)
+            except Exception as se:
+                logger.warning(f"SHAP TreeExplainer unavailable ({se}).")
+                rf_explainer = None
         models_loaded = True
-        logger.info("✅ Models loaded successfully.")
+        logger.info("✅ Models v4.0 loaded successfully.")
     except Exception as e:
         logger.warning(f"⚠️  Models not found ({e}). Using heuristic fallback.")
         models_loaded = False
+
+
+def get_screening_policy() -> tuple[float, float]:
+    """Return (youden_threshold, abstention_margin) from model_card.json."""
+    policy = model_card.get("screening_policy", {})
+    thr = float(policy.get("optimal_threshold_youden_j", 0.55))
+    margin = float(policy.get("abstention_margin", 0.08))
+    return thr, margin
+
+
+def compute_shap_explanation(feat_vec_raw: np.ndarray, feat_scaled: np.ndarray, top_k: int = 8) -> list:
+    """Compute per-prediction biomarker attributions (SHAP TreeExplainer or z-score fallback)."""
+    vals = None
+    if rf_explainer is not None:
+        try:
+            sv = rf_explainer.shap_values(feat_scaled)
+            if isinstance(sv, list):
+                vals = np.asarray(sv[1])[0]
+            elif getattr(sv, "ndim", 0) == 3:
+                vals = np.asarray(sv)[0, :, 1]
+            else:
+                vals = np.asarray(sv)[0]
+        except Exception as e:
+            logger.warning(f"SHAP runtime fallback: {e}")
+            vals = None
+
+    if vals is None:
+        # Lightweight fallback: standardized deviation weighted by global RF importance
+        weights = np.array([
+            float(feature_importance_global.get(name, {}).get("importance", 0.04))
+            for name in UCI_FEATURES
+        ])
+        vals = feat_scaled[0] * weights
+
+    drivers = []
+    for idx, feat_name in enumerate(UCI_FEATURES):
+        impact = float(vals[idx])
+        drivers.append({
+            "feature": feat_name,
+            "label": CLINICAL_FEATURE_LABELS.get(feat_name, feat_name),
+            "value": round(float(feat_vec_raw[0, idx]), 5),
+            "shap_value": round(impact, 5),
+            "direction": "increases_risk" if impact >= 0 else "lowers_risk",
+        })
+    drivers.sort(key=lambda d: abs(d["shap_value"]), reverse=True)
+    return drivers[:top_k]
+
+
+def predict_calibrated(features: dict) -> dict:
+    """
+    Run calibrated ensemble inference with strict safety abstention.
+    - NO silent false-negative override on corrupted audio (returns Inconclusive).
+    - NO artificial probability boosting hacks.
+    - Borderline probability near threshold triggers clinical abstention.
+    """
+    t0 = time.perf_counter()
+    quality, is_corrupted = _assess_signal_quality(features)
+    snr_db = float(features.get("snr_db", 0.0))
+    duration = float(features.get("duration_sec", 0.0))
+    thr, margin = get_screening_policy()
+
+    feat_vec = map_to_uci_vector(features).reshape(1, -1)
+    feat_scaled = scaler.transform(feat_vec)
+
+    # New v4.0 ensemble is a full Pipeline(StandardScaler -> VotingClassifier),
+    # while legacy v3 ensemble expected pre-scaled input.
+    if hasattr(ensemble, "named_steps"):
+        proba = float(ensemble.predict_proba(feat_vec)[0][1])
+    else:
+        proba = float(ensemble.predict_proba(feat_scaled)[0][1])
+
+    shap_drivers = compute_shap_explanation(feat_vec, feat_scaled, top_k=8)
+    inference_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+    abstained = False
+    abstention_reason = None
+
+    if is_corrupted or quality < 0.35 or (duration > 0 and duration < 1.5):
+        abstained = True
+        pred = "Inconclusive — Poor Audio Quality"
+        abstention_reason = (
+            "Audio quality failed clinical reliability checks (excess noise, distortion, or short duration). "
+            "Rather than risking a false reassurance, please re-record in a quiet room for 4–5 seconds."
+        )
+        conf = round(quality * 100.0, 1)
+        rl = "Indeterminate"
+    elif abs(proba - thr) <= margin:
+        abstained = True
+        pred = "Inconclusive — Borderline Screening"
+        abstention_reason = (
+            f"Calibrated probability ({proba:.1%}) falls within the clinical uncertainty band "
+            f"[{max(0.0, thr - margin):.0%}–{min(1.0, thr + margin):.0%}] around threshold ({thr:.0%}). "
+            "Please re-record cleanly or consult a neurologist for evaluation."
+        )
+        conf = round(max(proba, 1.0 - proba) * 100.0, 1)
+        rl = "Indeterminate"
+    else:
+        is_pd = proba >= thr
+        pred = "Parkinson's Detected" if is_pd else "Healthy"
+        conf = round((proba if is_pd else 1.0 - proba) * 100.0, 1)
+        rl = risk_level(proba)
+
+    quality_tag = "ABSTAIN" if abstained else f"q={quality:.0%}"
+    model_used = f"PD Detect Pro Calibrated Ensemble v4.0 [{quality_tag}, thr={thr:.2f}]"
+
+    return {
+        "prediction": pred,
+        "probability": proba,
+        "confidence": conf,
+        "risk_level": rl,
+        "abstained": abstained,
+        "abstention_reason": abstention_reason,
+        "threshold_used": round(thr, 4),
+        "quality": quality,
+        "is_corrupted": is_corrupted,
+        "shap_explanation": shap_drivers,
+        "inference_ms": inference_ms,
+        "model_used": model_used,
+    }
 
 
 try_load_models()
@@ -671,10 +841,86 @@ async def health():
     return {
         "status":        "ok",
         "models_loaded": models_loaded,
+        "model_version": model_card.get("model_version", "4.0.0"),
+        "shap_enabled":  rf_explainer is not None,
+        "privacy_mode":  "in-memory-only (zero raw audio stored)",
         "history_count": len(analysis_history),
         "timestamp":     datetime.utcnow().isoformat(),
-        "version":       "1.0.0",
+        "version":       "4.0.0",
     }
+
+
+@app.get("/model-card")
+async def get_model_card():
+    """Return full anti-leakage clinical validation metrics & model card."""
+    if not model_card:
+        raise HTTPException(status_code=404, detail="Model card not found. Run model_trainer.py.")
+    return model_card
+
+
+class AssistantQuery(BaseModel):
+    question: str
+
+
+@app.post("/clinical-assistant")
+async def clinical_assistant(payload: AssistantQuery):
+    """Citation-backed clinical guideline Q&A (non-diagnostic)."""
+    return answer_clinical_question(payload.question)
+
+
+@app.post("/export/fhir")
+async def export_fhir(request: Request):
+    """Export an analysis result as an HL7 FHIR R4 Bundle JSON."""
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body.")
+    bundle = build_fhir_bundle(body)
+    ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    aid = body.get("id", "result")
+    return JSONResponse(
+        content=bundle,
+        headers={"Content-Disposition": f'attachment; filename="pd_fhir_bundle_{aid}_{ts}.json"'},
+    )
+
+
+@app.get("/audio-capabilities")
+async def audio_capabilities():
+    """Honestly report active clinical/deep audio engines on this host."""
+    return get_fusion_capabilities()
+
+
+@app.get("/external-validation")
+async def external_validation():
+    """Return real cross-cohort validation metrics for present datasets."""
+    return get_external_validation_report()
+
+
+class ClinicianFeedbackPayload(BaseModel):
+    analysis_id: str
+    confirmed_label: str
+    updrs_score: Optional[float] = None
+    notes: Optional[str] = ""
+
+
+@app.post("/feedback")
+async def submit_feedback(payload: ClinicianFeedbackPayload):
+    """Record specialist confirmation feedback into SQLite monitoring store."""
+    try:
+        return record_clinician_feedback(
+            analysis_id=payload.analysis_id,
+            confirmed_label=payload.confirmed_label,
+            updrs_score=payload.updrs_score,
+            notes=payload.notes or "",
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/monitoring")
+async def monitoring_dashboard():
+    """Live clinician-in-the-loop abstention, quality & feedback metrics."""
+    return get_monitoring_summary()
 
 
 @app.post("/analyze")
@@ -695,120 +941,84 @@ async def analyze(file: UploadFile = File(...)):
             detail=f"Feature extraction failed: {str(e)}. Ensure audio contains clear speech.",
         )
 
-    # Prediction
+    # Prediction (v4.0 calibrated ensemble + clinical abstention + SHAP)
+    abstained = False
+    abstention_reason = None
+    shap_explanation = []
+    inference_ms = 0.0
+    threshold_used = 0.55
+
     if models_loaded and scaler is not None and ensemble is not None:
         try:
-            # Always use UCI 22-feature vector (model v3 trained on UCI features).
-            # feature_names.json from old model is not used by v3.
-            feat_vec    = map_to_uci_vector(features).reshape(1, -1)
-            feat_scaled = scaler.transform(feat_vec)
-            proba       = float(ensemble.predict_proba(feat_scaled)[0][1])
-            
-            # Signal quality assessment.
-            # Distinguishes noise corruption from genuine PD symptoms.
-            quality, is_corrupted = _assess_signal_quality(features)
-            base_threshold = 0.65
-            
-            if is_corrupted:
-                # ── NOISE OVERRIDE ──────────────────────────────────────
-                # Features are physiologically impossible (jitter > 5% or
-                # shimmer > 12%). This is environmental noise corruption,
-                # NOT genuine PD. The model was trained on clean clinical
-                # data and cannot handle this — override its prediction.
-                #
-                # Real PD patients have jitter 0.5-3%, shimmer 3-8%.
-                # Values beyond 5%/12% are physically impossible for any
-                # human voice, even with severe Parkinson's.
-                proba = min(proba, 0.30)  # Cap PD probability low
-                PD_THRESHOLD = base_threshold
-                logger.warning(
-                    f"Signal corrupted by noise (jitter={features.get('jitter_local',0):.1%}, "
-                    f"shimmer={features.get('shimmer_local',0):.1%}). "
-                    f"Overriding model prediction to Healthy."
-                )
-            else:
-                # ── NORMAL PREDICTION ───────────────────────────────────
-                # Signal quality is acceptable. Check if clinical PD pattern
-                # is present to help the model when it underpredicts.
-                PD_THRESHOLD = base_threshold
-                
-                # Clinical pattern boost: when multiple PD biomarkers are
-                # in clinical range, the model may underpredict because the
-                # audio doesn't perfectly match UCI training data patterns.
-                # Boost probability when clinical evidence is strong.
-                jitter = features.get("jitter_local", 0.005)
-                shimmer = features.get("shimmer_local", 0.02)
-                pitch_std = features.get("pitch_std", 5.0)
-                hnr = features.get("hnr", 20.0)
-                
-                # Count how many biomarkers are in PD clinical range
-                # Ranges cover mild to severe PD:
-                #   jitter 0.5-5% (mild ~1%, severe ~3-4%)
-                #   shimmer 3-15% (mild ~5%, severe ~10-12%)
-                #   pitch_std 8-35Hz, HNR 6-20dB
-                pd_biomarkers = 0
-                if 0.005 <= jitter <= 0.05:   # 0.5-5% jitter
-                    pd_biomarkers += 1
-                if 0.03 <= shimmer <= 0.15:    # 3-15% shimmer
-                    pd_biomarkers += 1
-                if 8.0 <= pitch_std <= 35.0:   # 8-35 Hz pitch_std
-                    pd_biomarkers += 1
-                if 6.0 <= hnr <= 20.0:         # 6-20 dB HNR
-                    pd_biomarkers += 1
-                
-                # When 3+ biomarkers indicate PD, boost model probability
-                if pd_biomarkers >= 3 and proba < PD_THRESHOLD:
-                    # Strong boost: synthetic/real audio may not perfectly match
-                    # UCI training data patterns, but clinical biomarkers are reliable
-                    boost = 0.35 if pd_biomarkers == 3 else 0.50
-                    proba = min(proba + boost, 0.95)
-                    logger.info(
-                        f"Clinical PD pattern detected ({pd_biomarkers}/4 biomarkers). "
-                        f"Boosted probability: {proba:.3f}"
-                    )
-            
-            pred        = "Parkinson's Detected" if proba >= PD_THRESHOLD else "Healthy"
-            conf        = round((proba if proba >= PD_THRESHOLD else 1.0 - proba) * 100, 1)
-            quality_tag = "CORRUPTED" if is_corrupted else f"q={quality:.0%}"
-            model_used  = f"Ensemble (RF + XGBoost + SVM + GB) [{quality_tag}, thr={PD_THRESHOLD:.2f}]"
+            res_p = predict_calibrated(features)
+            pred              = res_p["prediction"]
+            proba             = res_p["probability"]
+            conf              = res_p["confidence"]
+            rl                = res_p["risk_level"]
+            abstained         = res_p["abstained"]
+            abstention_reason = res_p["abstention_reason"]
+            threshold_used    = res_p["threshold_used"]
+            quality_val       = res_p["quality"]
+            corrupted_val     = res_p["is_corrupted"]
+            shap_explanation  = res_p["shap_explanation"]
+            inference_ms      = res_p["inference_ms"]
+            model_used        = res_p["model_used"]
         except Exception as e:
             logger.error(f"Model inference error: {e}. Falling back to heuristic.")
             p = heuristic_predict(features)
             pred, proba, conf, model_used = p["prediction"], p["probability"], p["confidence"], p["model_used"]
-            quality, is_corrupted = 0.7, False
+            rl = risk_level(proba)
+            quality_val, corrupted_val = 0.7, False
     else:
         p = heuristic_predict(features)
         pred, proba, conf, model_used = p["prediction"], p["probability"], p["confidence"], p["model_used"]
-        quality, is_corrupted = 0.7, False
-
-    try:
-        quality_val, corrupted_val = _assess_signal_quality(features)
-    except Exception:
+        rl = risk_level(proba)
         quality_val, corrupted_val = 0.7, False
 
-    recs = get_recommendations(pred, conf, features)
+    if abstained:
+        recs = [
+            abstention_reason or "Please re-record in a quieter environment.",
+            "Hold the microphone 10–15 cm from your mouth and sustain a steady 'aaah' for 4–5 seconds.",
+            "Avoid background fan noise, music, or overlapping voices during capture.",
+            "If you have ongoing motor or speech concerns, consult a board-certified neurologist directly.",
+        ]
+    else:
+        recs = get_recommendations(pred, conf, features)
+
     fimp = build_feature_importance(features)
 
     result = {
-        "id":                str(uuid.uuid4())[:8].upper(),
-        "timestamp":         datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
-        "prediction":        pred,
-        "confidence":        conf,
-        "probability":       round(proba, 4),
-        "risk_percent":      round(proba * 100, 1),
-        "risk_level":        risk_level(proba),
-        "quality_score":     round(quality_val * 100, 1),
-        "is_corrupted":      corrupted_val,
-        "snr_db":            round(float(features.get("snr_db", 0.0)), 1),
-        "features":          {k: round(float(v), 6) for k, v in features.items()},
-        "feature_importance":fimp,
-        "recommendations":   recs,
-        "model_used":        model_used,
+        "id":                 str(uuid.uuid4())[:8].upper(),
+        "timestamp":          datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
+        "prediction":         pred,
+        "confidence":         conf,
+        "probability":        round(proba, 4),
+        "risk_percent":       round(proba * 100, 1),
+        "risk_level":         rl,
+        "abstained":          abstained,
+        "abstention_reason":  abstention_reason,
+        "threshold_used":     threshold_used,
+        "quality_score":      round(quality_val * 100, 1),
+        "is_corrupted":       corrupted_val,
+        "snr_db":             round(float(features.get("snr_db", 0.0)), 1),
+        "features":           {k: round(float(v), 6) for k, v in features.items()},
+        "feature_importance": fimp,
+        "shap_explanation":   shap_explanation,
+        "recommendations":    recs,
+        "model_used":         model_used,
+        "model_version":      model_card.get("model_version", "4.0.0"),
+        "inference_ms":       inference_ms,
+        "privacy_mode":       "in-memory-only",
     }
 
     analysis_history.append(result)
     if len(analysis_history) > MAX_HISTORY:
         analysis_history.pop(0)
+
+    try:
+        log_screening(result)
+    except Exception as te:
+        logger.warning(f"Telemetry logging skipped: {te}")
 
     return result
 
@@ -1038,41 +1248,28 @@ async def seed_demo_data():
             logger.error(f"Demo feature extraction failed for {profile['label']}: {e}")
             continue
 
-        # Run prediction (same logic as /analyze)
+        # Run prediction (v4.0 calibrated pipeline — zero probability hacking)
         try:
-            feat_vec = map_to_uci_vector(features).reshape(1, -1)
-            feat_scaled = scaler.transform(feat_vec)
-            proba = float(ensemble.predict_proba(feat_scaled)[0][1])
-
-            quality, is_corrupted = _assess_signal_quality(features)
-            PD_THRESHOLD = 0.65
-
-            if is_corrupted:
-                proba = min(proba, 0.30)
-            else:
-                jitter = features.get("jitter_local", 0.005)
-                shimmer = features.get("shimmer_local", 0.02)
-                pitch_std = features.get("pitch_std", 5.0)
-                hnr = features.get("hnr", 20.0)
-                pd_bio = sum([
-                    0.005 <= jitter <= 0.05,
-                    0.03 <= shimmer <= 0.15,
-                    8.0 <= pitch_std <= 35.0,
-                    6.0 <= hnr <= 20.0,
-                ])
-                if pd_bio >= 3 and proba < PD_THRESHOLD:
-                    proba = min(proba + (0.35 if pd_bio == 3 else 0.50), 0.95)
-
-            pred = "Parkinson's Detected" if proba >= PD_THRESHOLD else "Healthy"
-            conf = round((proba if proba >= PD_THRESHOLD else 1.0 - proba) * 100, 1)
-            quality_tag = "CORRUPTED" if is_corrupted else f"q={quality:.0%}"
-            model_used = f"Ensemble (RF + XGBoost + SVM + GB) [{quality_tag}, thr={PD_THRESHOLD:.2f}]"
+            res_p = predict_calibrated(features)
+            pred              = res_p["prediction"]
+            proba             = res_p["probability"]
+            conf              = res_p["confidence"]
+            rl                = res_p["risk_level"]
+            abstained         = res_p["abstained"]
+            abstention_reason = res_p["abstention_reason"]
+            shap_explanation  = res_p["shap_explanation"]
+            model_used        = res_p["model_used"]
+            quality_val       = res_p["quality"]
+            corrupted_val     = res_p["is_corrupted"]
         except Exception as e:
             logger.error(f"Demo prediction failed: {e}")
             p = heuristic_predict(features)
             pred, proba, conf, model_used = p["prediction"], p["probability"], p["confidence"], p["model_used"]
+            rl = risk_level(proba)
+            abstained, abstention_reason, shap_explanation = False, None, []
+            quality_val, corrupted_val = 0.7, False
 
-        recs = get_recommendations(pred, conf, features)
+        recs = [abstention_reason] if abstained and abstention_reason else get_recommendations(pred, conf, features)
         fimp = build_feature_importance(features)
 
         result = {
@@ -1081,11 +1278,18 @@ async def seed_demo_data():
             "prediction":         pred,
             "confidence":         conf,
             "probability":        round(proba, 4),
-            "risk_level":         risk_level(proba),
+            "risk_percent":       round(proba * 100, 1),
+            "risk_level":         rl,
+            "abstained":          abstained,
+            "abstention_reason":  abstention_reason,
+            "quality_score":      round(quality_val * 100, 1),
+            "is_corrupted":       corrupted_val,
             "features":           {k: round(float(v), 6) for k, v in features.items()},
             "feature_importance": fimp,
+            "shap_explanation":   shap_explanation,
             "recommendations":    recs,
             "model_used":         model_used,
+            "model_version":      model_card.get("model_version", "4.0.0"),
             "demo_label":         profile["label"],
         }
         analysis_history.append(result)

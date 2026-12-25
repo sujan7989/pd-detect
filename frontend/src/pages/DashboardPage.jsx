@@ -9,6 +9,7 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { getLocalHistory, getStats, seedDemoData } from "../api/client.js";
+import LongitudinalTracker from "../components/LongitudinalTracker.jsx";
 import toast from "react-hot-toast";
 
 const TIP = {
@@ -408,6 +409,11 @@ export default function DashboardPage() {
           )}
         </div>
       )}
+
+      {/* Longitudinal Voice-Drift & Medication ON/OFF Tracker */}
+      <div className="mt-6">
+        <LongitudinalTracker />
+      </div>
     </div>
   );
 }
