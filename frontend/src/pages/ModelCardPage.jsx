@@ -98,7 +98,8 @@ export default function ModelCardPage() {
           </p>
         </div>
         <span className={`badge ${source === "live" ? "badge-healthy" : "badge-info"}`}>
-          {source === "live" ? "● Live /model-card API" : "● Verified Local Snapshot"}
+          <span className={`w-1.5 h-1.5 rounded-full ${source === "live" ? "bg-emerald-500" : "bg-teal-400"}`} />
+          {source === "live" ? "Live /model-card API" : "Verified Local Snapshot"}
         </span>
       </div>
 

@@ -46,15 +46,16 @@
     box-shadow: 0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.06);
   }
 
-  /* ── Buttons ── */
+  /* ── Buttons (refined clinical-teal, zero AI-slop neon rainbow) ── */
   .btn-primary-glow {
-    @apply relative overflow-hidden font-bold text-white transition-all duration-300
-           active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none;
-    background: linear-gradient(135deg, #7c3aed, #0891b2);
-    box-shadow: 0 0 0 rgba(139,92,246,0);
+    @apply relative overflow-hidden font-semibold text-white transition-all duration-200
+           active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none;
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    box-shadow: 0 2px 10px rgba(15, 118, 110, 0.25);
   }
   .btn-primary-glow:hover {
-    box-shadow: 0 0 40px rgba(139,92,246,0.4), 0 0 80px rgba(139,92,246,0.2);
+    background: linear-gradient(135deg, #0d9488, #14b8a6);
+    box-shadow: 0 6px 20px rgba(13, 148, 136, 0.35);
   }
   .btn-secondary-glass {
     @apply font-semibold text-white/70 hover:text-white transition-all duration-200
@@ -82,18 +83,18 @@
     padding: 0.5rem;
   }
 
-  /* ── Text gradients ── */
+  /* ── Text gradients (calm, editorial medical palette) ── */
   .text-gradient-violet {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #a78bfa 0%, #22d3ee 100%);
+    background-image: linear-gradient(135deg, #2dd4bf 0%, #38bdf8 100%);
   }
   .text-gradient-rose {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #fb7185 0%, #fb923c 100%);
+    background-image: linear-gradient(135deg, #fb7185 0%, #f97316 100%);
   }
   .text-gradient-emerald {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #34d399 0%, #22d3ee 100%);
+    background-image: linear-gradient(135deg, #34d399 0%, #2dd4bf 100%);
   }
 
   /* ── Glow dots ── */
@@ -508,10 +509,10 @@ html.light-mode [style*="background: rgba(15,23,42"] {
   color: #0f172a !important;
 }
 html.light-mode .text-gradient-violet {
-  background-image: linear-gradient(135deg, #6d28d9 0%, #0e7490 100%) !important;
+  background-image: linear-gradient(135deg, #0f766e 0%, #0369a1 100%) !important;
 }
 html.light-mode .text-gradient-emerald {
-  background-image: linear-gradient(135deg, #047857 0%, #0e7490 100%) !important;
+  background-image: linear-gradient(135deg, #047857 0%, #0f766e 100%) !important;
 }
 html.light-mode .text-gradient-rose {
   background-image: linear-gradient(135deg, #be123c 0%, #c2410c 100%) !important;

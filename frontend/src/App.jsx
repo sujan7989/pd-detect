@@ -78,13 +78,11 @@ export default function App() {
       {/* Particle background */}
       <ParticleField />
 
-      {/* Ambient glow layers (zero-blur radial gradients = 60 FPS, zero GPU lag) */}
+      {/* Subtle clinical ambient light (zero neon rainbow AI-slop, 60 FPS) */}
       <div aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 0, overflow: "hidden" }}>
-        <div style={{ position: "absolute", width: 900, height: 900, background: "radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 65%)", top: "-25%", left: "-18%" }} />
-        <div style={{ position: "absolute", width: 820, height: 820, background: "radial-gradient(circle, rgba(6,182,212,0.10) 0%, transparent 65%)", top: "18%", right: "-20%" }} />
-        <div style={{ position: "absolute", width: 680, height: 680, background: "radial-gradient(circle, rgba(16,185,129,0.07) 0%, transparent 65%)", bottom: "-15%", left: "28%" }} />
-        {/* Subtle grid */}
-        <div style={{ position: "absolute", inset: 0, opacity: 0.025, backgroundImage: "linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)", backgroundSize: "64px 64px" }} />
+        <div style={{ position: "absolute", width: 920, height: 920, background: "radial-gradient(circle, rgba(20,184,166,0.09) 0%, transparent 65%)", top: "-28%", left: "-18%" }} />
+        <div style={{ position: "absolute", width: 820, height: 820, background: "radial-gradient(circle, rgba(14,165,233,0.07) 0%, transparent 65%)", top: "20%", right: "-22%" }} />
+        <div style={{ position: "absolute", inset: 0, opacity: 0.02, backgroundImage: "linear-gradient(rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.35) 1px, transparent 1px)", backgroundSize: "64px 64px" }} />
       </div>
 
       {/* ── Navbar ── */}
@@ -107,15 +105,14 @@ export default function App() {
 
           {/* Logo */}
           <NavLink to="/" style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", flexShrink: 0 }}>
-            <div style={{ position: "relative", width: 40, height: 40 }}>
-              <div style={{ position: "absolute", inset: 0, borderRadius: 12, background: "linear-gradient(135deg, #7c3aed, #0891b2)", opacity: 0.75, filter: "blur(6px)" }} />
-              <div style={{ position: "relative", width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #7c3aed, #0891b2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Brain size={20} color="#fff" />
+            <div style={{ position: "relative", width: 38, height: 38 }}>
+              <div style={{ position: "relative", width: 38, height: 38, borderRadius: 11, background: "linear-gradient(135deg, #0f766e, #0d9488)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(15,118,110,0.3)" }}>
+                <Activity size={19} color="#fff" />
               </div>
             </div>
             <div className="hidden sm:block">
-              <p style={{ fontSize: 15, fontWeight: 800, background: "linear-gradient(135deg, #a78bfa, #22d3ee)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", lineHeight: 1 }}>{t.brand}</p>
-              <p style={{ fontSize: 10, color: "rgba(255,255,255,0.3)", marginTop: 2, fontWeight: 500, letterSpacing: "0.05em" }}>{t.tagline}</p>
+              <p style={{ fontSize: 15, fontWeight: 800, color: darkMode ? "#f8fafc" : "#0f172a", lineHeight: 1, letterSpacing: "-0.02em" }}>{t.brand}</p>
+              <p style={{ fontSize: 10, color: darkMode ? "rgba(255,255,255,0.45)" : "#475569", marginTop: 2, fontWeight: 500, letterSpacing: "0.03em" }}>{t.tagline}</p>
             </div>
           </NavLink>
 
@@ -147,9 +144,9 @@ export default function App() {
                   fontWeight: 600,
                   textDecoration: "none",
                   transition: "all 0.2s",
-                  background: isActive ? "linear-gradient(135deg, #7c3aed, #0891b2)" : "transparent",
-                  color: isActive ? "#fff" : darkMode ? "rgba(255,255,255,0.6)" : "#334155",
-                  boxShadow: isActive ? "0 2px 12px rgba(139,92,246,0.28)" : "none",
+                  background: isActive ? "linear-gradient(135deg, #0f766e, #0d9488)" : "transparent",
+                  color: isActive ? "#fff" : darkMode ? "rgba(255,255,255,0.65)" : "#334155",
+                  boxShadow: isActive ? "0 2px 10px rgba(15,118,110,0.3)" : "none",
                 })}
                 onMouseEnter={(e) => {
                   if (!e.currentTarget.style.background.includes("gradient")) {
@@ -325,10 +322,10 @@ export default function App() {
       >
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16, alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 10, background: "linear-gradient(135deg, #7c3aed, #0891b2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Brain size={16} color="#fff" />
+            <div style={{ width: 30, height: 30, borderRadius: 9, background: "linear-gradient(135deg, #0f766e, #0d9488)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Activity size={15} color="#fff" />
             </div>
-            <span style={{ fontWeight: 800, fontSize: 15, background: "linear-gradient(135deg, #7c3aed, #0891b2)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>NeuroVoice AI</span>
+            <span style={{ fontWeight: 800, fontSize: 15, color: darkMode ? "#f8fafc" : "#0f172a" }}>NeuroVoice AI</span>
             <span style={{ fontSize: 11, color: darkMode ? "rgba(255,255,255,0.4)" : "#475569" }}>v4.0 · Anti-Leakage ML · UCI-195 &amp; UCI-470</span>
           </div>
           <p style={{ fontSize: 11, color: darkMode ? "rgba(255,255,255,0.4)" : "#475569", textAlign: "center", maxWidth: 640, lineHeight: 1.7 }}>

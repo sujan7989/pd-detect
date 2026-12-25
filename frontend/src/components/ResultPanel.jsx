@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import {
   ShieldAlert, ShieldCheck, Activity, TrendingUp,
   CheckCircle2, AlertTriangle, FileDown, Loader2,
-  BarChart2, Hash, Clock, Cpu, Info,
+  BarChart2, Hash, Clock, Cpu, Info, Zap, Lock, Mic,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import ConfidenceRing from "./ConfidenceRing.jsx";
@@ -142,22 +142,16 @@ export default function ResultPanel({ result }) {
                   </span>
                   {result.inference_ms > 0 && (
                     <span className="badge badge-info">
-                      ⚡ {result.inference_ms} ms
+                      <Zap className="w-3 h-3" /> {result.inference_ms} ms
                     </span>
                   )}
                   <span className="badge badge-info">
-                    🔒 Zero Audio Stored
+                    <Lock className="w-3 h-3" /> Zero Audio Stored
                   </span>
                   {/* Recording quality badge */}
                   {result.quality_score !== undefined && (
-                    <span style={{
-                      display: "inline-flex", alignItems: "center", gap: "5px",
-                      padding: "3px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 700,
-                      background: result.quality_score >= 70 ? "rgba(16,185,129,0.15)" : result.quality_score >= 40 ? "rgba(251,191,36,0.15)" : "rgba(244,63,94,0.15)",
-                      border: `1px solid ${result.quality_score >= 70 ? "rgba(16,185,129,0.4)" : result.quality_score >= 40 ? "rgba(251,191,36,0.4)" : "rgba(244,63,94,0.4)"}`,
-                      color: result.quality_score >= 70 ? "#34d399" : result.quality_score >= 40 ? "#fbbf24" : "#f87171",
-                    }}>
-                      🎙 Quality: {result.quality_score}%
+                    <span className={`badge ${result.quality_score >= 70 ? "badge-healthy" : result.quality_score >= 40 ? "badge-warning" : "badge-pd"}`}>
+                      <Mic className="w-3 h-3" /> Quality: {result.quality_score}%
                     </span>
                   )}
                   {/* SNR badge */}

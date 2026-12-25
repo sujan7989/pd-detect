@@ -67,13 +67,13 @@ export default function ClinicalAssistantDrawer({ buttonLabel = "Clinical Guide"
           gap: 8,
           padding: "12px 18px",
           borderRadius: 999,
-          border: "1px solid rgba(34,211,238,0.4)",
-          background: "linear-gradient(135deg, rgba(124,58,237,0.92), rgba(8,145,178,0.92))",
+          border: "1px solid rgba(20,184,166,0.45)",
+          background: "linear-gradient(135deg, #0f766e, #0d9488)",
           color: "#fff",
-          fontWeight: 700,
+          fontWeight: 600,
           fontSize: 13,
           cursor: "pointer",
-          boxShadow: "0 10px 30px rgba(8,145,178,0.35)",
+          boxShadow: "0 8px 24px rgba(15,118,110,0.32)",
         }}
       >
         <MessageSquareHeart size={16} />
