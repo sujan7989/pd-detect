@@ -97,24 +97,9 @@ export default function ResultPanel({ result }) {
     <div className="space-y-6">
       {/* ── Hero result card ── */}
       <div
-        className="rounded-3xl overflow-hidden animate-scale-in"
-        style={{
-          background: isAbstained
-            ? "linear-gradient(135deg, rgba(245,158,11,0.10) 0%, rgba(15,23,42,0.92) 50%)"
-            : isPD
-            ? "linear-gradient(135deg, rgba(244,63,94,0.08) 0%, rgba(15,23,42,0.9) 50%)"
-            : "linear-gradient(135deg, rgba(16,185,129,0.08) 0%, rgba(15,23,42,0.9) 50%)",
-          border: isAbstained
-            ? "1px solid rgba(245,158,11,0.35)"
-            : isPD
-            ? "1px solid rgba(244,63,94,0.25)"
-            : "1px solid rgba(16,185,129,0.25)",
-          boxShadow: isAbstained
-            ? "0 0 60px rgba(245,158,11,0.12), 0 8px 32px rgba(0,0,0,0.5)"
-            : isPD
-            ? "0 0 60px rgba(244,63,94,0.12), 0 8px 32px rgba(0,0,0,0.5)"
-            : "0 0 60px rgba(16,185,129,0.12), 0 8px 32px rgba(0,0,0,0.5)",
-        }}
+        className={`rounded-3xl overflow-hidden animate-scale-in ${
+          isAbstained ? "result-hero-abstain" : isPD ? "result-hero-pd" : "result-hero-healthy"
+        }`}
       >
         {/* Top section */}
         <div className="p-6 sm:p-8">

@@ -191,10 +191,10 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
               <Mic size={18} color="#a78bfa" />
             </div>
             <div style={{ flex: 1 }}>
-              <p style={{ color: "#fff", fontWeight: 700, fontSize: 16, margin: 0 }}>
+              <p style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 16, margin: 0 }}>
                 Voice Recorder
               </p>
-              <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 12, marginTop: 2 }}>
+              <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 2 }}>
                 Record or upload — sustain "ahhh" for 5–10 seconds
               </p>
             </div>
@@ -294,12 +294,12 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                   padding: "4px 0",
                 }}
               >
-                <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.08)" }} />
+                <div style={{ flex: 1, height: 1, background: "var(--border-subtle)" }} />
                 <span
                   style={{
                     fontSize: 11,
                     fontWeight: 600,
-                    color: "rgba(255,255,255,0.25)",
+                    color: "var(--text-muted)",
                     padding: "4px 10px",
                     background: "rgba(255,255,255,0.05)",
                     border: "1px solid rgba(255,255,255,0.08)",
@@ -310,7 +310,7 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                 >
                   or upload a file
                 </span>
-                <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.08)" }} />
+                <div style={{ flex: 1, height: 1, background: "var(--border-subtle)" }} />
               </div>
 
               {/* Drop zone */}
@@ -356,7 +356,7 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                 >
                   {isDragActive ? "Drop audio file here" : "Drag & drop audio file"}
                 </p>
-                <p style={{ fontSize: 11, color: "rgba(255,255,255,0.18)" }}>
+                <p style={{ fontSize: 11, color: "var(--text-muted)" }}>
                   WAV · MP3 · OGG · WebM · FLAC
                 </p>
               </div>
@@ -446,7 +446,7 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                   {duration > 0 && (
                     <p
                       style={{
-                        color: "rgba(255,255,255,0.28)",
+                        color: "var(--text-muted)",
                         fontSize: 11,
                         marginTop: 2,
                         display: "flex",
@@ -545,7 +545,7 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                   borderRadius: 12,
                   background: "transparent",
                   border: "none",
-                  color: "rgba(255,255,255,0.25)",
+                  color: "var(--text-muted)",
                   fontSize: 13,
                   cursor: "pointer",
                   display: "flex",
@@ -567,7 +567,7 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                 display: "flex", alignItems: "flex-start", gap: "8px",
               }}>
                 <span style={{ fontSize: "14px", flexShrink: 0 }}>💡</span>
-                <p style={{ fontSize: "11px", color: "rgba(255,255,255,0.45)", margin: 0, lineHeight: 1.6 }}>
+                <p style={{ fontSize: "11px", color: "var(--text-secondary)", margin: 0, lineHeight: 1.6 }}>
                   <strong style={{ color: "rgba(139,92,246,0.9)" }}>For best results:</strong> Record in a quiet room · Say &quot;Aaah&quot; steadily for 5–10 seconds · Keep mic ~15cm from mouth · Avoid background noise
                 </p>
               </div>
@@ -610,7 +610,7 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                   fontWeight: 700,
                   textTransform: "uppercase",
                   letterSpacing: "0.12em",
-                  color: "rgba(255,255,255,0.28)",
+                  color: "var(--text-muted)",
                   marginBottom: 10,
                   display: "flex",
                   alignItems: "center",
@@ -630,7 +630,7 @@ export default function AudioRecorder({ onComplete, onStart, isAnalyzing }) {
                     key={i}
                     style={{
                       fontSize: 12,
-                      color: "rgba(255,255,255,0.32)",
+                      color: "var(--text-muted)",
                       display: "flex",
                       alignItems: "flex-start",
                       gap: 8,

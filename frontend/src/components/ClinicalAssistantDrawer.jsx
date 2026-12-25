@@ -91,21 +91,21 @@ export default function ClinicalAssistantDrawer({ buttonLabel = "Clinical Guide"
             zIndex: 70,
             borderRadius: 24,
             overflow: "hidden",
-            background: "rgba(9,14,32,0.96)",
+            background: "var(--bg-elevated)",
             backdropFilter: "blur(24px)",
-            border: "1px solid rgba(255,255,255,0.12)",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.65)",
+            border: "1px solid var(--border-subtle)",
+            boxShadow: "0 20px 60px rgba(0,0,0,0.28)",
             display: "flex",
             flexDirection: "column",
           }}
         >
           {/* Header */}
-          <div style={{ padding: "14px 18px", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ padding: "14px 18px", borderBottom: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <BookOpen size={16} color="#22d3ee" />
-              <span style={{ color: "#fff", fontWeight: 700, fontSize: 14 }}>Evidence-Grounded Clinical Guide</span>
+              <BookOpen size={16} color="#0891b2" />
+              <span style={{ color: "var(--text-primary)", fontWeight: 700, fontSize: 14 }}>Evidence-Grounded Clinical Guide</span>
             </div>
-            <button onClick={() => setOpen(false)} style={{ background: "transparent", border: "none", color: "#94a3b8", cursor: "pointer" }}>
+            <button onClick={() => setOpen(false)} style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer" }}>
               <X size={18} />
             </button>
           </div>
@@ -120,8 +120,8 @@ export default function ClinicalAssistantDrawer({ buttonLabel = "Clinical Guide"
                   borderRadius: 14,
                   fontSize: 12.5,
                   lineHeight: 1.5,
-                  background: m.role === "user" ? "rgba(124,58,237,0.28)" : "rgba(255,255,255,0.05)",
-                  color: "#e2e8f0",
+                  background: m.role === "user" ? "rgba(124,58,237,0.18)" : "var(--bg-subtle)",
+                  color: "var(--text-primary)",
                   marginLeft: m.role === "user" ? 32 : 0,
                   marginRight: m.role === "user" ? 0 : 12,
                 }}
@@ -166,9 +166,9 @@ export default function ClinicalAssistantDrawer({ buttonLabel = "Clinical Guide"
                   fontSize: 11,
                   padding: "4px 10px",
                   borderRadius: 999,
-                  background: "rgba(255,255,255,0.06)",
-                  border: "1px solid rgba(255,255,255,0.12)",
-                  color: "#cbd5e1",
+                  background: "var(--bg-subtle)",
+                  border: "1px solid var(--border-subtle)",
+                  color: "var(--text-secondary)",
                   cursor: "pointer",
                 }}
               >
@@ -183,7 +183,7 @@ export default function ClinicalAssistantDrawer({ buttonLabel = "Clinical Guide"
               e.preventDefault();
               sendQuestion(input);
             }}
-            style={{ padding: 12, borderTop: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: 8 }}
+            style={{ padding: 12, borderTop: "1px solid var(--border-subtle)", display: "flex", gap: 8 }}
           >
             <input
               value={input}
@@ -193,9 +193,9 @@ export default function ClinicalAssistantDrawer({ buttonLabel = "Clinical Guide"
                 flex: 1,
                 borderRadius: 12,
                 padding: "8px 12px",
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.12)",
-                color: "#fff",
+                background: "var(--bg-subtle)",
+                border: "1px solid var(--border-subtle)",
+                color: "var(--text-primary)",
                 fontSize: 12.5,
                 outline: "none",
               }}
