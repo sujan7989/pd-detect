@@ -93,10 +93,14 @@ export default function App() {
           position: "sticky",
           top: 0,
           zIndex: 50,
-          transition: "all 0.4s",
-          background: scrolled ? "rgba(3,7,18,0.85)" : "transparent",
-          backdropFilter: scrolled ? "blur(24px)" : "none",
-          borderBottom: scrolled ? "1px solid rgba(255,255,255,0.07)" : "1px solid transparent",
+          transition: "all 0.3s",
+          background: scrolled
+            ? darkMode ? "rgba(3,7,18,0.88)" : "rgba(255,255,255,0.92)"
+            : darkMode ? "transparent" : "rgba(255,255,255,0.65)",
+          backdropFilter: scrolled ? "blur(20px)" : "blur(10px)",
+          borderBottom: scrolled
+            ? darkMode ? "1px solid rgba(255,255,255,0.08)" : "1px solid rgba(15,23,42,0.10)"
+            : "1px solid transparent",
         }}
       >
         <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 24px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
@@ -118,7 +122,15 @@ export default function App() {
           {/* Desktop nav */}
           <nav
             className="hidden md:flex"
-            style={{ alignItems: "center", padding: 4, background: "rgba(255,255,255,0.05)", backdropFilter: "blur(12px)", border: "1px solid rgba(255,255,255,0.09)", borderRadius: 18, gap: 2 }}
+            style={{
+              alignItems: "center",
+              padding: 4,
+              background: darkMode ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.05)",
+              backdropFilter: "blur(12px)",
+              border: darkMode ? "1px solid rgba(255,255,255,0.09)" : "1px solid rgba(15,23,42,0.10)",
+              borderRadius: 18,
+              gap: 2,
+            }}
           >
             {NAV.map(({ to, label, icon: Icon, end }) => (
               <NavLink
@@ -135,21 +147,21 @@ export default function App() {
                   fontWeight: 600,
                   textDecoration: "none",
                   transition: "all 0.2s",
-                  background: isActive ? "linear-gradient(135deg, rgba(124,58,237,0.8), rgba(8,145,178,0.8))" : "transparent",
-                  color: isActive ? "#fff" : "rgba(255,255,255,0.5)",
-                  boxShadow: isActive ? "0 2px 12px rgba(139,92,246,0.25)" : "none",
+                  background: isActive ? "linear-gradient(135deg, #7c3aed, #0891b2)" : "transparent",
+                  color: isActive ? "#fff" : darkMode ? "rgba(255,255,255,0.6)" : "#334155",
+                  boxShadow: isActive ? "0 2px 12px rgba(139,92,246,0.28)" : "none",
                 })}
                 onMouseEnter={(e) => {
                   if (!e.currentTarget.style.background.includes("gradient")) {
-                    e.currentTarget.style.background = "rgba(255,255,255,0.07)";
-                    e.currentTarget.style.color = "#fff";
+                    e.currentTarget.style.background = darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)";
+                    e.currentTarget.style.color = darkMode ? "#fff" : "#0f172a";
                   }
                 }}
                 onMouseLeave={(e) => {
                   const isAct = e.currentTarget.getAttribute("aria-current") === "page";
                   if (!isAct) {
                     e.currentTarget.style.background = "transparent";
-                    e.currentTarget.style.color = "rgba(255,255,255,0.5)";
+                    e.currentTarget.style.color = darkMode ? "rgba(255,255,255,0.6)" : "#334155";
                   }
                 }}
               >
@@ -170,11 +182,11 @@ export default function App() {
                 gap: 2,
                 padding: 3,
                 borderRadius: 10,
-                background: "rgba(255,255,255,0.06)",
-                border: "1px solid rgba(255,255,255,0.12)",
+                background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)",
+                border: darkMode ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(15,23,42,0.12)",
               }}
             >
-              <Globe size={13} color="rgba(255,255,255,0.5)" style={{ margin: "0 4px" }} />
+              <Globe size={13} color={darkMode ? "rgba(255,255,255,0.6)" : "#475569"} style={{ margin: "0 4px" }} />
               {["en", "te", "hi"].map((code) => (
                 <button
                   key={code}
@@ -186,8 +198,8 @@ export default function App() {
                     fontSize: 11,
                     fontWeight: 700,
                     cursor: "pointer",
-                    background: lang === code ? "rgba(34,211,238,0.25)" : "transparent",
-                    color: lang === code ? "#67e8f9" : "rgba(255,255,255,0.5)",
+                    background: lang === code ? (darkMode ? "rgba(34,211,238,0.25)" : "#0891b2") : "transparent",
+                    color: lang === code ? (darkMode ? "#67e8f9" : "#ffffff") : (darkMode ? "rgba(255,255,255,0.6)" : "#334155"),
                   }}
                 >
                   {TRANSLATIONS[code].label}
@@ -199,9 +211,11 @@ export default function App() {
               onClick={() => setDarkMode(!darkMode)}
               title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
               style={{
-                background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)",
+                background: darkMode ? "rgba(255,255,255,0.07)" : "#ffffff",
+                border: darkMode ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(15,23,42,0.14)",
                 borderRadius: 10, padding: "6px 10px", cursor: "pointer",
-                color: "rgba(255,255,255,0.7)", display: "flex", alignItems: "center",
+                color: darkMode ? "rgba(255,255,255,0.8)" : "#0f172a",
+                display: "flex", alignItems: "center",
                 gap: 5, fontSize: 12, fontWeight: 600, transition: "all 0.2s",
               }}
             >
@@ -211,7 +225,12 @@ export default function App() {
             {/* API status badge */}
             <div
               className="hidden sm:flex"
-              style={{ alignItems: "center", gap: 6, padding: "6px 12px", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.09)", borderRadius: 12, fontSize: 12, fontWeight: 600 }}
+              style={{
+                alignItems: "center", gap: 6, padding: "6px 12px",
+                background: darkMode ? "rgba(255,255,255,0.05)" : "#ffffff",
+                border: darkMode ? "1px solid rgba(255,255,255,0.09)" : "1px solid rgba(15,23,42,0.12)",
+                borderRadius: 12, fontSize: 12, fontWeight: 600,
+              }}
             >
               {apiStatus === "checking" && <><Loader2 size={12} color="#fbbf24" className="animate-spin" /><span style={{ color: "#fbbf24" }}>Connecting</span></>}
               {apiStatus === "online"   && <><div style={{ width: 7, height: 7, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 6px #10b981" }} /><span style={{ color: "#10b981" }}>API Online</span></>}
@@ -294,19 +313,28 @@ export default function App() {
       <ClinicalAssistantDrawer buttonLabel={t.assistantBtn} />
 
       {/* ── Footer ── */}
-      <footer style={{ position: "relative", zIndex: 10, borderTop: "1px solid rgba(255,255,255,0.07)", background: "rgba(3,7,18,0.7)", backdropFilter: "blur(20px)", padding: "28px 24px" }}>
+      <footer
+        style={{
+          position: "relative",
+          zIndex: 10,
+          borderTop: darkMode ? "1px solid rgba(255,255,255,0.07)" : "1px solid rgba(15,23,42,0.10)",
+          background: darkMode ? "rgba(3,7,18,0.75)" : "rgba(255,255,255,0.85)",
+          backdropFilter: "blur(20px)",
+          padding: "28px 24px",
+        }}
+      >
         <div style={{ maxWidth: 1280, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16, alignItems: "center" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ width: 32, height: 32, borderRadius: 10, background: "linear-gradient(135deg, #7c3aed, #0891b2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Brain size={16} color="#fff" />
             </div>
-            <span style={{ fontWeight: 800, fontSize: 15, background: "linear-gradient(135deg, #a78bfa, #22d3ee)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>PD Detect</span>
-            <span style={{ fontSize: 11, color: "rgba(255,255,255,0.2)" }}>v2.0 · Python + ML · UCI Dataset</span>
+            <span style={{ fontWeight: 800, fontSize: 15, background: "linear-gradient(135deg, #7c3aed, #0891b2)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>NeuroVoice AI</span>
+            <span style={{ fontSize: 11, color: darkMode ? "rgba(255,255,255,0.4)" : "#475569" }}>v4.0 · Anti-Leakage ML · UCI-195 &amp; UCI-470</span>
           </div>
-          <p style={{ fontSize: 11, color: "rgba(255,255,255,0.2)", textAlign: "center", maxWidth: 600, lineHeight: 1.7 }}>
-            Built with Python (FastAPI + scikit-learn + XGBoost + librosa) and React.
-            Trained on the UCI Parkinson's Dataset. For research and educational purposes only.
-            Not FDA approved. Results do not constitute a medical diagnosis.
+          <p style={{ fontSize: 11, color: darkMode ? "rgba(255,255,255,0.4)" : "#475569", textAlign: "center", maxWidth: 640, lineHeight: 1.7 }}>
+            Built with Python (FastAPI + scikit-learn + SHAP + SQLite) and React.
+            Validated strictly subject-wise on official UCI Parkinson&apos;s datasets. For research and educational purposes only.
+            Not FDA/CE/CDSCO approved. Results do not constitute a medical diagnosis.
           </p>
         </div>
       </footer>

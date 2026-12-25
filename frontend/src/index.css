@@ -270,3 +270,169 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================================
+   FULL LIGHT MODE DESIGN SYSTEM (html.light-mode)
+   Makes every card, section, field, badge, table & button crisp & WCAG-AA!
+   ============================================================================ */
+html.light-mode body {
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #ecfeff 100%) !important;
+  color: #0f172a !important;
+}
+
+html.light-mode ::-webkit-scrollbar-track { background: #e2e8f0; }
+html.light-mode ::-webkit-scrollbar-thumb { background: #94a3b8; }
+html.light-mode ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+/* Cards & surfaces */
+html.light-mode .glass,
+html.light-mode .glass-dark {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+html.light-mode .metric {
+  background: rgba(241, 245, 249, 0.9) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+html.light-mode .divider {
+  border-top: 1px solid rgba(15, 23, 42, 0.10) !important;
+}
+html.light-mode .label {
+  color: #475569 !important;
+}
+
+/* Inputs & selects */
+html.light-mode .input-glass {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.18) !important;
+  color: #0f172a !important;
+}
+html.light-mode .input-glass::placeholder {
+  color: #64748b !important;
+}
+html.light-mode .input-glass:focus {
+  border-color: #0891b2 !important;
+  box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.18) !important;
+}
+html.light-mode select option {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Secondary & icon buttons */
+html.light-mode .btn-secondary-glass {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.15) !important;
+  color: #1e293b !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+html.light-mode .btn-secondary-glass:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+html.light-mode .btn-icon {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  color: #334155 !important;
+}
+html.light-mode .btn-icon:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Badges (high-contrast light variants) */
+html.light-mode .badge-healthy {
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #047857 !important;
+  border-color: rgba(5, 150, 105, 0.35) !important;
+}
+html.light-mode .badge-pd {
+  background: rgba(244, 63, 94, 0.12) !important;
+  color: #be123c !important;
+  border-color: rgba(225, 29, 72, 0.35) !important;
+}
+html.light-mode .badge-warning {
+  background: rgba(245, 158, 11, 0.14) !important;
+  color: #b45309 !important;
+  border-color: rgba(217, 119, 6, 0.35) !important;
+}
+html.light-mode .badge-info {
+  background: rgba(124, 58, 237, 0.10) !important;
+  color: #6d28d9 !important;
+  border-color: rgba(124, 58, 237, 0.28) !important;
+}
+html.light-mode .badge-neutral {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* White Tailwind text utilities -> Crisp dark slate in light mode */
+html.light-mode .text-white,
+html.light-mode .text-white\/90,
+html.light-mode .text-white\/80 {
+  color: #0f172a !important;
+}
+html.light-mode .text-white\/70,
+html.light-mode .text-white\/65,
+html.light-mode .text-white\/60 {
+  color: #334155 !important;
+}
+html.light-mode .text-white\/55,
+html.light-mode .text-white\/50,
+html.light-mode .text-white\/45,
+html.light-mode .text-white\/40 {
+  color: #475569 !important;
+}
+html.light-mode .text-white\/30,
+html.light-mode .text-white\/25 {
+  color: #64748b !important;
+}
+
+/* Preserve white text on solid gradient primary/danger buttons */
+html.light-mode .btn-primary-glow,
+html.light-mode .btn-primary-glow *,
+html.light-mode .btn-danger-glow,
+html.light-mode .btn-danger-glow * {
+  color: #ffffff !important;
+}
+
+/* Light accent text contrast tuning */
+html.light-mode .text-cyan-400,
+html.light-mode .text-cyan-300 { color: #0e7490 !important; }
+html.light-mode .text-emerald-400,
+html.light-mode .text-emerald-300 { color: #047857 !important; }
+html.light-mode .text-violet-400,
+html.light-mode .text-violet-300 { color: #6d28d9 !important; }
+html.light-mode .text-amber-400,
+html.light-mode .text-amber-300 { color: #b45309 !important; }
+html.light-mode .text-rose-400,
+html.light-mode .text-rose-300 { color: #be123c !important; }
+
+/* Table dividers & hover */
+html.light-mode .border-white\/10,
+html.light-mode .border-white\/5 {
+  border-color: rgba(15, 23, 42, 0.10) !important;
+}
+html.light-mode .bg-white\/5,
+html.light-mode .hover\:bg-white\/5:hover {
+  background-color: rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Recharts tooltip in light mode */
+html.light-mode .recharts-tooltip-wrapper .recharts-default-tooltip {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  color: #0f172a !important;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12) !important;
+}
+html.light-mode .recharts-cartesian-axis-tick-value {
+  fill: #475569 !important;
+}
+
+/* Card lift shadow looks crisp in light mode */
+html.light-mode .card-lift:hover {
+  border-color: rgba(8, 145, 178, 0.45) !important;
+  box-shadow: 0 12px 30px rgba(8, 145, 178, 0.14) !important;
+}
